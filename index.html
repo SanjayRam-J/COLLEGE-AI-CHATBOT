@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SRM College Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page-shell">
+        <section class="chat-container" aria-label="SRM College AI assistant">
+            <header class="chat-header">
+                <div class="assistant-avatar" aria-hidden="true">SRM</div>
+                <div class="header-copy">
+                    <div class="title-row">
+                        <h1>College Assistant</h1>
+                        <span class="status-dot" title="Assistant online" aria-hidden="true"></span>
+                    </div>
+                    <p>Admissions &amp; campus support</p>
+                </div>
+            </header>
+
+            <div class="chat-box" id="chat-box" role="log" aria-live="polite" aria-label="Conversation">
+                <div class="message bot-message">
+                    <span class="message-label">College Assistant</span>
+                    <p>Hello! I can help with courses, fees, admission requirements, and campus facilities.</p>
+                </div>
+            </div>
+
+            <form class="chat-input" id="chat-form" autocomplete="off">
+                <label class="sr-only" for="user-input">Ask a college-related question</label>
+                <input
+                    type="text"
+                    id="user-input"
+                    name="message"
+                    placeholder="Ask about courses, fees or admission..."
+                    maxlength="1000"
+                    required
+                >
+                <button id="send-btn" type="submit" aria-label="Send message">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 20.5v-17L22 12 3 20.5Zm2-2.9 11.85-5.6L5 6.4v3.3l7 2.3-7 2.3v3.3Z"/>
+                    </svg>
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

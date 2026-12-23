@@ -1,0 +1,7 @@
+.env
+_pycache_/
+*.pyc
+vectorstore/*.faiss
+vectorstore/chunks.json
+.venv/
+venv/

@@ -1,0 +1,164 @@
+# College AI Chatbot
+
+A web-based assistant that answers student questions about **courses, admissions, fees, and campus facilities**. It uses *retrieval-augmented generation* (RAG): the answers come from your college's own PDF documents, not from the model's general knowledge. If the answer isn't in the documents, the bot says so instead of guessing.
+
+## How it works
+
+```
+Student question
+      │
+      ▼
+ Embed question ──► Search vector index (FAISS) ──► Top 4 matching chunks
+                                                          │
+                                                          ▼
+                              Claude answers using only those chunks
+                                                          │
+                                                          ▼
+                                                  Reply shown in chat
+```
+
+On first start, the app reads every PDF in `data/`, splits the text into overlapping chunks, converts each chunk to a vector, and saves the index in `vectorstore/`. Later starts load the saved index. If you add or change a PDF, the index rebuilds automatically.
+
+## Project structure
+
+```
+college-ai-chatbot/
+├── app.py                  # Flask server (routes: /, /chat, /health)
+├── config.py               # Paths, chunk sizes, model names, system prompt
+├── requirements.txt
+├── .env                    # Your API key (create this, never commit it)
+│
+├── data/                   # Your college PDFs
+│   ├── courses.pdf
+│   ├── admission.pdf
+│   ├── fees.pdf
+│   └── facilities.pdf
+│
+├── vectorstore/            # Auto-generated search index
+│
+├── templates/
+│   └── index.html          # Chat page (HTML + CSS)
+│
+├── static/
+│   └── script.js           # Sends messages to /chat, renders replies
+│
+└── src/
+    ├── document_loader.py  # Reads text from PDFs
+    ├── text_splitter.py    # Splits text into overlapping chunks
+    ├── embeddings.py       # Turns text into vectors
+    ├── retriever.py        # Builds/loads the index, finds relevant chunks
+    └── chatbot.py          # Builds the prompt and calls the LLM
+```
+
+## Requirements
+
+- Python 3.9 or newer
+- An [Anthropic API key](https://console.anthropic.com/)
+- Internet access on first run (to download the embedding model)
+
+## Setup
+
+**1. Create a virtual environment**
+
+```bash
+python -m venv venv
+
+# macOS / Linux
+source venv/bin/activate
+
+# Windows
+venv\Scripts\activate
+```
+
+**2. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**3. Add your API key**
+
+Create a file named `.env` in the project root:
+
+```
+ANTHROPIC_API_KEY=your_key_here
+```
+
+**4. Add your documents**
+
+Put your PDFs in the `data/` folder. They must contain real, selectable text (see Troubleshooting if yours are scans).
+
+**5. Run the app**
+
+```bash
+python app.py
+```
+
+Open **http://localhost:5000** in your browser. The first start takes a minute or two while the embedding model downloads and your PDFs are indexed. After that it starts quickly.
+
+## Configuration
+
+Most settings live in `config.py`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CHUNK_SIZE` | 800 | Characters per chunk |
+| `CHUNK_OVERLAP` | 150 | Characters shared between neighbouring chunks |
+| `TOP_K` | 4 | How many chunks are sent to the LLM per question |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Model used to create vectors |
+| `LLM_MODEL` | `claude-sonnet-4-5` | Claude model used for answers |
+| `MAX_TOKENS` | 600 | Maximum length of an answer |
+| `TEMPERATURE` | 0.2 | Lower means more consistent, factual answers |
+| `SYSTEM_PROMPT` | (see file) | Instructions that keep the bot on topic |
+
+You can also set `HOST`, `PORT`, `FLASK_DEBUG`, and `LLM_MODEL` in `.env`.
+
+## Customizing
+
+- **College name:** edit the `<h1>` in `templates/index.html`.
+- **Colors and layout:** edit the CSS variables at the top of the `<style>` block in `templates/index.html`.
+- **Suggested questions:** edit the `data-question` buttons in `templates/index.html`.
+- **Bot behavior:** edit `SYSTEM_PROMPT` in `config.py`.
+- **Updating information:** replace the PDFs in `data/` and restart the app. The index rebuilds on its own.
+
+## Troubleshooting
+
+**`ANTHROPIC_API_KEY is not set`**
+Check that `.env` exists in the project root (next to `app.py`) and contains the key with no quotes or spaces.
+
+**`ModuleNotFoundError: No module named 'src'` or `'config'`**
+Run `python app.py` from the project root folder, not from inside `src/`.
+
+**`No PDF files found in .../data`**
+Make sure your PDFs are directly inside `data/` and end in `.pdf`.
+
+**`No text could be extracted from the PDFs`**
+Your PDFs are probably scanned images. `pypdf` can only read PDFs with real text. Run them through an OCR tool first (for example, Adobe Acrobat or `ocrmypdf`), then replace the files.
+
+**The model returns a "not found" or 404 error**
+`LLM_MODEL` isn't available on your account. Set a model you have access to in `.env`, for example `LLM_MODEL=your-model-name`.
+
+**The bot keeps saying "I don't know"**
+The answer may not be in your PDFs, or the relevant text is split awkwardly. Try raising `TOP_K` (for example to 6) or `CHUNK_SIZE` (for example to 1000) in `config.py`, then delete the `vectorstore/` folder and restart.
+
+**Port 5000 is already in use**
+Set another port in `.env`, for example `PORT=5001`.
+
+## Security notes
+
+- Never commit `.env`. Add it to `.gitignore`:
+  ```
+  .env
+  venv/
+  vectorstore/
+  __pycache__/
+  ```
+- Keep `FLASK_DEBUG` off (the default) outside your own computer.
+- For a real deployment, run the app behind a production server instead of `python app.py`, for example `pip install gunicorn` and then `gunicorn -w 2 -b 0.0.0.0:8000 app:app`. Consider adding rate limiting so the public can't run up your API costs.
+
+## Limitations
+
+- Answers are only as good and as current as the PDFs.
+- Each question is answered on its own; the bot doesn't remember earlier messages in the conversation.
+- Tables in PDFs may extract poorly, which can affect questions about fee structures.
+- The assistant can make mistakes, so students should confirm important details with the college office.

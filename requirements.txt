@@ -1,0 +1,16 @@
+# Web server (app.py)
+Flask>=3.0.0
+
+# Config / environment variables (config.py)
+python-dotenv>=1.0.0
+
+# Document loading (src/document_loader.py)
+pypdf>=4.0.0
+
+# Embeddings + vector search (src/embeddings.py, src/retriever.py)
+sentence-transformers>=2.7.0
+faiss-cpu>=1.8.0
+numpy>=1.26.0
+
+# LLM client (src/chatbot.py)
+anthropic==0.40.0
